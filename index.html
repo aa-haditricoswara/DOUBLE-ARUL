@@ -1,542 +1,218 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Request Lagu - Hadi Overlay</title>
+<title>Hadi Join Bubbles</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: transparent;
-  font-family: "Segoe UI", Arial, sans-serif;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
 }
 
-.stage {
-  position: absolute;
-  left: 50%;
-  bottom: 8%;
-  width: min(94vw, 1120px);
-  transform: translateX(-50%);
-  pointer-events: none;
+#bubble-layer {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
 }
 
-.banner {
-  --panel: linear-gradient(105deg, #10151d 0%, #202936 58%, #111820 100%);
-  --side: linear-gradient(150deg, #c91927, #8f101a);
-  --edge: linear-gradient(180deg, #ff3d3d, #a90916);
-  --accent: #ffcf55;
-  --accent2: #ffd15c;
-  --dot: #ff414b;
-  --shine: rgba(255,215,100,.55);
-
-  position: relative;
-  display: grid;
-  grid-template-columns: 10px 32% 1fr;
-  grid-template-rows: 34px auto;
-  align-items: stretch;
-  min-height: 132px;
-  color: #fff;
-  background: var(--panel);
-  border: 1px solid rgba(255,255,255,.22);
-  border-radius: 9px;
-  overflow: hidden;
-  box-shadow: 0 12px 35px rgba(0,0,0,.38);
-  animation: colorCycle 12s infinite;
+.bubble {
+    position: absolute;
+    border-radius: 50%;
+    overflow: hidden;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow:
+        0 0 12px rgba(255,255,255,0.35),
+        0 4px 18px rgba(0,0,0,0.25);
+    will-change: transform;
+    animation: bubble-appear 0.7s ease-out;
 }
 
-/* GARIS SAMPING */
-
-.red-edge {
-  grid-column: 1;
-  grid-row: 1 / 3;
-  background: var(--edge);
-  box-shadow: 2px 0 14px var(--shine);
-  z-index: 2;
+.bubble img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
-/* RUNNING TEXT */
-
-.follow-bar {
-  grid-column: 2 / 4;
-  grid-row: 1;
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-  background: rgba(0,0,0,.22);
-  border-bottom: 1px solid rgba(255,255,255,.14);
-  padding: 0 14px;
+.bubble::after {
+    content: "";
+    position: absolute;
+    inset: 3px 12px auto 9px;
+    height: 30%;
+    border-radius: 50%;
+    background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.32),
+        transparent
+    );
+    pointer-events: none;
 }
 
-.follow-label {
-  position: absolute;
-  left: 14px;
-  z-index: 2;
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 950;
-  letter-spacing: .16em;
-  white-space: nowrap;
-  text-shadow: 0 1px 4px #000;
-}
-
-.marquee-window {
-  width: 100%;
-  overflow: hidden;
-  margin-left: 125px;
-  white-space: nowrap;
-}
-
-.marquee-track {
-  display: inline-flex;
-  width: max-content;
-  align-items: center;
-  animation: marquee 15s linear infinite;
-}
-
-.marquee-text {
-  padding-right: 40px;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: .16em;
-  text-shadow: 0 1px 4px #000;
-}
-
-.marquee-text span {
-  color: var(--accent2);
-}
-
-/* PANEL KIRI */
-
-.side-left {
-  grid-column: 2;
-  grid-row: 2;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 12px 18px;
-  background: var(--side);
-  border-right: 1px solid rgba(255,255,255,.16);
-  position: relative;
-  overflow: hidden;
-  text-align: center;
-}
-
-.side-left::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 25%,
-    rgba(255,255,255,.13) 48%,
-    transparent 68%
-  );
-  transform: translateX(-130%);
-  animation: sheen 7s infinite;
-}
-
-.left-title {
-  position: relative;
-  font-size: clamp(23px, 3vw, 35px);
-  line-height: 1.05;
-  font-weight: 950;
-  letter-spacing: .055em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 5px rgba(0,0,0,.5);
-}
-
-/* PANEL KANAN */
-
-.content {
-  grid-column: 3;
-  grid-row: 2;
-  padding: 12px 25px 15px;
-  min-width: 0;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-/* JUDUL CARA REQUEST LAGU */
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 9px;
-  color: var(--accent);
-  font-size: clamp(15px, 1.65vw, 19px);
-  font-weight: 900;
-  letter-spacing: .15em;
-  text-transform: uppercase;
-}
-
-/* TITIK LIVE */
-
-.live-dot {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--dot);
-  box-shadow: 0 0 10px var(--dot);
-  animation: pulse 1.2s infinite;
-}
-
-/* INSTRUKSI */
-
-.instruction {
-  color: #e9edf2;
-  font-size: clamp(19px, 2.3vw, 27px);
-  line-height: 1.3;
-  font-weight: 700;
-  letter-spacing: .015em;
-}
-
-.instruction strong {
-  color: var(--accent2);
-  font-weight: 900;
-}
-
-/* CONTOH */
-
-.example {
-  margin-top: 8px;
-  color: rgba(255,255,255,.85);
-  font-size: clamp(15px, 1.6vw, 19px);
-  font-weight: 600;
-  letter-spacing: .02em;
-}
-
-/* GARIS BAWAH */
-
-.bottom-line {
-  position: absolute;
-  left: 10px;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--accent) 0%,
-    var(--accent) 28%,
-    rgba(255,255,255,.08) 28%
-  );
-  opacity: .95;
-}
-
-/* =================================
-   SAPUAN CAHAYA LEMBUT BERLAPIS
-   ================================= */
-
-.light-sweep {
-  position: absolute;
-  top: -80%;
-  bottom: -80%;
-  left: -45%;
-  width: 27%;
-  height: 260%;
-  z-index: 5;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255,255,255,.015) 12%,
-    rgba(255,255,255,.08) 28%,
-    rgba(255,255,255,.24) 43%,
-    rgba(255,255,255,.48) 50%,
-    rgba(255,255,255,.24) 57%,
-    rgba(255,255,255,.08) 72%,
-    rgba(255,255,255,.015) 88%,
-    transparent 100%
-  );
-  filter: blur(13px);
-  opacity: 0;
-  transform: translateX(-180%) skewX(-18deg);
-  mix-blend-mode: screen;
-  animation: softSweep 6.4s linear infinite;
-}
-
-.light-sweep.two {
-  width: 23%;
-  filter: blur(17px);
-  opacity: 0;
-  animation-delay: -1.6s;
-  animation-duration: 6.4s;
-}
-
-.light-sweep.three {
-  width: 30%;
-  filter: blur(20px);
-  opacity: 0;
-  animation-delay: -3.2s;
-  animation-duration: 6.4s;
-}
-
-.light-sweep.four {
-  width: 20%;
-  filter: blur(14px);
-  opacity: 0;
-  animation-delay: -4.8s;
-  animation-duration: 6.4s;
-}
-
-@keyframes softSweep {
-  0% {
-    transform: translateX(-180%) skewX(-18deg);
-    opacity: 0;
-  }
-  8% {
-    opacity: .48;
-  }
-  45% {
-    opacity: .62;
-  }
-  88% {
-    opacity: .42;
-  }
-  100% {
-    transform: translateX(650%) skewX(-18deg);
-    opacity: 0;
-  }
-}
-
-.light-glow {
-  position: absolute;
-  top: -100%;
-  bottom: -100%;
-  left: -45%;
-  width: 42%;
-  z-index: 4;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255,255,255,.025),
-    var(--shine),
-    rgba(255,255,255,.12),
-    transparent
-  );
-  filter: blur(24px);
-  opacity: 0;
-  transform: translateX(-180%) skewX(-18deg);
-  mix-blend-mode: screen;
-  animation: glowSweep 8s linear infinite;
-}
-
-.light-glow.two {
-  animation-delay: -4s;
-  width: 35%;
-  filter: blur(28px);
-}
-
-@keyframes glowSweep {
-  0% {
-    transform: translateX(-180%) skewX(-18deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: .45;
-  }
-  85% {
-    opacity: .4;
-  }
-  100% {
-    transform: translateX(500%) skewX(-18deg);
-    opacity: 0;
-  }
-}
-
-/* SIKLUS WARNA: 4 WARNA */
-
-@keyframes colorCycle {
-  0%, 24.99% {
-    --panel: linear-gradient(105deg,#10151d 0%,#202936 58%,#111820 100%);
-    --side: linear-gradient(150deg,#c91927,#8f101a);
-    --edge: linear-gradient(180deg,#ff3d3d,#a90916);
-    --accent: #ffcf55;
-    --accent2: #ffd15c;
-    --dot: #ff414b;
-    --shine: rgba(255,215,100,.55);
-  }
-
-  25%, 49.99% {
-    --panel: linear-gradient(105deg,#09182d 0%,#183b65 58%,#0b1b30 100%);
-    --side: linear-gradient(150deg,#176bd1,#103b83);
-    --edge: linear-gradient(180deg,#36a9ff,#0751b5);
-    --accent: #7bd5ff;
-    --accent2: #9bdfff;
-    --dot: #39baff;
-    --shine: rgba(80,180,255,.65);
-  }
-
-  50%, 74.99% {
-    --panel: linear-gradient(105deg,#080808 0%,#292216 38%,#806020 72%,#090909 100%);
-    --side: linear-gradient(150deg,#d6ad45 0%,#76551b 48%,#17120a 100%);
-    --edge: linear-gradient(180deg,#ffe49a 0%,#b88624 55%,#090909 100%);
-    --accent: #f5d98a;
-    --accent2: #ffdf91;
-    --dot: #eac45c;
-    --shine: rgba(255,211,112,.75);
-  }
-
-  75%, 99.99% {
-    --panel: linear-gradient(105deg,#071d1b 0%,#124b46 48%,#092824 100%);
-    --side: linear-gradient(150deg,#19b5a0 0%,#08766c 55%,#06443f 100%);
-    --edge: linear-gradient(180deg,#65ffe0 0%,#0ca894 55%,#07584f 100%);
-    --accent: #8affdf;
-    --accent2: #aaffeb;
-    --dot: #45f5d0;
-    --shine: rgba(75,255,220,.75);
-  }
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes pulse {
-  0%,100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: .38;
-  }
-}
-
-@keyframes sheen {
-  0%,12% {
-    transform: translateX(-130%);
-  }
-  34%,100% {
-    transform: translateX(130%);
-  }
-}
-
-@media (max-width: 640px) {
-  .banner {
-    grid-template-columns: 7px 30% 1fr;
-    grid-template-rows: 30px auto;
-    min-height: 112px;
-  }
-  .side-left {
-    padding: 8px 5px;
-  }
-  .left-title {
-    font-size: clamp(15px, 3.5vw, 22px);
-  }
-  .content {
-    padding: 10px 13px;
-  }
-  .eyebrow {
-    font-size: clamp(12px, 2.5vw, 16px);
-    gap: 8px;
-    margin-bottom: 7px;
-  }
-  .live-dot {
-    width: 8px;
-    height: 8px;
-  }
-  .instruction {
-    font-size: clamp(15px, 3vw, 20px);
-  }
-  .example {
-    font-size: clamp(12px, 2.2vw, 16px);
-  }
-  .follow-bar {
-    padding: 0 9px;
-  }
-  .follow-label {
-    left: 9px;
-    font-size: 9px;
-  }
-  .marquee-window {
-    margin-left: 105px;
-  }
-  .marquee-text {
-    font-size: 11px;
-  }
+@keyframes bubble-appear {
+    from {
+        opacity: 0;
+        scale: 0.35;
+    }
+    to {
+        opacity: 1;
+        scale: 1;
+    }
 }
 </style>
 </head>
 
 <body>
+<div id="bubble-layer"></div>
 
-<div class="stage">
+<script>
+const WS_URL = "ws://127.0.0.1:8766";
+const DURASI = 120000;
+const layer = document.getElementById("bubble-layer");
 
-  <section class="banner" aria-label="Informasi request lagu">
+let socket = null;
+let bubbles = [];
+let reconnectTimer = null;
 
-    <div class="red-edge"></div>
+function acak(min, max) {
+    return Math.random() * (max - min) + min;
+}
 
-    <div class="light-glow"></div>
-    <div class="light-glow two"></div>
+function buatGelembung(foto) {
+    if (!foto) return;
 
-    <div class="light-sweep one"></div>
-    <div class="light-sweep two"></div>
-    <div class="light-sweep three"></div>
-    <div class="light-sweep four"></div>
+    const ukuran = acak(58, 94);
+    const el = document.createElement("div");
+    el.className = "bubble";
+    el.style.width = ukuran + "px";
+    el.style.height = ukuran + "px";
 
-    <!-- RUNNING TEXT -->
-    <div class="follow-bar">
-      <div class="follow-label">SUPPORT LIVE</div>
+    const img = document.createElement("img");
+    img.src = foto;
+    img.referrerPolicy = "no-referrer";
+    img.alt = "";
 
-      <div class="marquee-window">
-        <div class="marquee-track">
-          <div class="marquee-text">
-            FOLLOW DULU <span>DOUBLE ARUL</span> • FOLLOW DULU <span>DOUBLE ARUL</span> • FOLLOW DULU <span>DOUBLE ARUL</span> • FOLLOW DULU <span>DOUBLE ARUL</span> • 
-          </div>
-          <div class="marquee-text">
-            FOLLOW DULU <span>DOUBLE ARUL</span> • FOLLOW DULU <span>DOUBLE ARUL</span> • FOLLOW DULU <span>DOUBLE ARUL</span> • FOLLOW DULU <span>DOUBLE ARUL</span> • 
-          </div>
-        </div>
-      </div>
-    </div>
+    img.onerror = () => hapusGelembung(el);
 
-    <!-- REQUEST LAGU -->
-    <div class="side-left">
-      <div class="left-title">REQUEST<br>LAGU</div>
-    </div>
+    el.appendChild(img);
+    layer.appendChild(el);
 
-    <!-- INFORMASI REQUEST -->
-    <div class="content">
+    const bubble = {
+        el: el,
+        ukuran: ukuran,
+        x: acak(10, Math.max(11, window.innerWidth - ukuran - 10)),
+        y: acak(10, Math.max(11, window.innerHeight - ukuran - 10)),
+        vx: acak(-0.65, 0.65),
+        vy: acak(-0.65, 0.45),
+        berikutnya: performance.now() + acak(1500, 4000)
+    };
 
-      <div class="eyebrow">
-        <span class="live-dot"></span>
-        CARA REQUEST LAGU
-      </div>
+    bubbles.push(bubble);
 
-      <div class="instruction">
-        Ketik <strong>!play Judul Lagu - Nama Artis</strong>
-      </div>
+    setTimeout(() => hapusGelembung(el), DURASI);
+}
 
-      <div class="example">
-        Contoh: !play Gantung - Melly Goeslaw
-      </div>
+function hapusGelembung(el) {
+    const index = bubbles.findIndex(b => b.el === el);
+    if (index !== -1) bubbles.splice(index, 1);
+    if (el.parentNode) el.remove();
+}
 
-    </div>
+function animasi() {
+    const lebar = window.innerWidth;
+    const tinggi = window.innerHeight;
+    const sekarang = performance.now();
 
-    <div class="bottom-line"></div>
+    bubbles.forEach(b => {
+        b.x += b.vx;
+        b.y += b.vy;
 
-  </section>
+        if (b.x <= 0 || b.x + b.ukuran >= lebar) b.vx *= -1;
+        if (b.y <= 0 || b.y + b.ukuran >= tinggi) b.vy *= -1;
 
-</div>
+        if (sekarang >= b.berikutnya) {
+            b.vx = acak(-0.65, 0.65);
+            b.vy = acak(-0.65, 0.45);
+            b.berikutnya = sekarang + acak(1500, 4000);
+        }
 
+        b.x = Math.max(0, Math.min(b.x, lebar - b.ukuran));
+        b.y = Math.max(0, Math.min(b.y, tinggi - b.ukuran));
+
+        b.el.style.transform =
+            `translate3d(${b.x}px, ${b.y}px, 0)`;
+    });
+
+    requestAnimationFrame(animasi);
+}
+
+animasi();
+
+function prosesPesan(pesan) {
+    let data;
+
+    try {
+        data = JSON.parse(pesan);
+    } catch (e) {
+        return;
+    }
+
+    if (data.event !== "indofinity_raw") return;
+
+    const aktivitas = data.data;
+    if (!aktivitas || aktivitas.event !== "member") return;
+
+    const member = aktivitas.data || {};
+
+    if (
+        member.displayType &&
+        member.displayType !== "live_room_enter_toast"
+    ) return;
+
+    const foto =
+        member.profilePictureUrl ||
+        (
+            member.userDetails &&
+            member.userDetails.profilePictureUrls &&
+            member.userDetails.profilePictureUrls[0]
+        );
+
+    if (!foto) return;
+
+    console.log("[JOIN BUBBLE] Penonton join:", member.uniqueId || "Unknown");
+    buatGelembung(foto);
+}
+
+function sambungkan() {
+    socket = new WebSocket(WS_URL);
+
+    socket.onopen = () => {
+        console.log("[JOIN BUBBLE] Terhubung ke OBS Bridge.");
+    };
+
+    socket.onmessage = event => prosesPesan(event.data);
+
+    socket.onerror = () => {
+        console.log("[JOIN BUBBLE] Koneksi bermasalah.");
+    };
+
+    socket.onclose = () => {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(sambungkan, 3000);
+    };
+}
+
+sambungkan();
+</script>
 </body>
 </html>
